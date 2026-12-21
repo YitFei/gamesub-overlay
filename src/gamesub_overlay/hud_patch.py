@@ -7,6 +7,7 @@ PATCH_VERSION) and differs from upstream only in display code:
     gsTr.t(...), except the subtitle lines (they already follow the subtitle language);
     width reservations measured on Chinese sample text use the translated text
   * GameSubCaption.qml: the 电台：/播客：/路人： prefixes go through gsTr.t
+  * Hud.qml / VideoOverlayLayer.qml: song lyrics read their own text mode (lyricsDisplayMode)
   * font paths point back to upstream/hud/fonts, so the 33 MB of fonts are not copied
 
 Logic that compares Chinese values (unit === "路障" ...) is left alone. If upstream changes so
@@ -24,7 +25,7 @@ from PySide6.QtCore import QUrl
 
 from . import paths
 
-PATCH_VERSION = 5
+PATCH_VERSION = 6
 CJK = re.compile(r'[㐀-鿿]')
 # `text:` bindings that show subtitles, not card labels (matched on their expression).
 SUBTITLE_BINDINGS = ('ticker.', 'plate.singleLine(', 'plate.presented')
@@ -207,8 +208,29 @@ def patch_caption(source: str) -> tuple[str, list[str]]:
     return source, problems
 
 
+# Song lyrics get their own text mode (hudState.lyricsDisplayMode, settings lyrics_display_mode);
+# dialogue, NPC and police keep displayMode. Without the key the lyrics follow displayMode.
+HUD_LYRICS_MODE = (
+    (r'(\n(\s*)gameSubDisplayMode: Number\(root\.state\.displayMode \|\| 0\)\n)',
+     r'\1\2gameSubLyricsDisplayMode: Number(root.state.lyricsDisplayMode ?? root.state.displayMode ?? 0)\n'),
+)
+LAYER_LYRICS_MODE = (
+    (r'(\n(\s*)property int gameSubDisplayMode: 0\n)',
+     r'\1\2property int gameSubLyricsDisplayMode: gameSubDisplayMode\n'),
+    (r'(RadioLyricsOverlay \{[^}]*?displayMode: root\.)gameSubDisplayMode\b', r'\1gameSubLyricsDisplayMode'),
+)
+
+
+def patch_hud(source: str) -> tuple[str, list[str]]:
+    return _apply(source, HUD_LYRICS_MODE, 'Hud lyrics mode')
+
+
+def patch_layer(source: str) -> tuple[str, list[str]]:
+    return _apply(source, LAYER_LYRICS_MODE, 'layer lyrics mode')
+
+
 PATCHES = {'PoliceChannelOverlay.qml': patch_police, 'GameSubCaption.qml': patch_caption,
-           'RadioLyricsOverlay.qml': patch_lyrics}
+           'RadioLyricsOverlay.qml': patch_lyrics, 'Hud.qml': patch_hud, 'VideoOverlayLayer.qml': patch_layer}
 
 
 def _fonts(source: str) -> str:

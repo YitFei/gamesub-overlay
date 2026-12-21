@@ -653,10 +653,14 @@ class OverlayApp:
         self._radio_group(sub, options, s.subtitle_language, self.set_subtitle_language)
 
         disp = m.addMenu(tr('Subtitle display'))
-        self._radio_group(disp.addMenu(tr('Text')), [(0, tr('Translation first')), (2, tr('Bilingual')),
-                                                     (1, tr('Original only'))],
+        text_modes = [(0, tr('Translation first')), (2, tr('Bilingual')), (1, tr('Original only'))]
+        self._radio_group(disp.addMenu(tr('Text')), text_modes,
                           s.display_mode, lambda v: self.set_display(display_mode=v),
                           enabled=not self.state.force_original)
+        self._radio_group(disp.addMenu(tr('Lyrics text')), [(-1, tr('Same as dialogue'))] + text_modes,
+                          s.lyrics_display_mode if s.lyrics_display_mode in (0, 1, 2) else -1,
+                          lambda v: self.set_display(lyrics_display_mode=v),
+                          enabled='music' not in self.state.original_only)
         self._radio_group(disp.addMenu(tr('Size')), [(-1, tr('Extra small')), (0, tr('Small')), (1, tr('Medium')),
                                                      (2, tr('Large')), (3, tr('Extra large'))], s.size,
                           lambda v: self.set_display(size=v))

@@ -230,6 +230,7 @@ class HudState:
             musicSize=s.music_size,
             musicPosition=s.music_position,
             displayMode=s.display_mode,
+            lyricsDisplayMode=s.effective_lyrics_display_mode,   # read by the patched Hud.qml
             size=max(0, min(2, s.size)),   # the caption size itself comes from gsStyle (hud_style.py)
             # Upstream moves *bilingual* dialogue from "belowOfficial" up above the game's own subtitle
             # area. Our "Bottom" means the bottom in every mode: any other name gives the same lower
