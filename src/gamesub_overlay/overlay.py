@@ -12,10 +12,27 @@ from PySide6.QtQuick import QQuickView
 from . import paths
 
 user32 = ctypes.windll.user32 if sys.platform == 'win32' else None
-HWND_TOPMOST = -1
+HWND_TOPMOST = wintypes.HWND(-1)
 SWP_NOMOVE, SWP_NOSIZE, SWP_NOACTIVATE = 0x2, 0x1, 0x10
 GWL_EXSTYLE = -20
 WS_EX_TOOLWINDOW, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT, WS_EX_LAYERED = 0x80, 0x08000000, 0x20, 0x80000
+
+if user32 is not None:
+    # Typed, so HWND_TOPMOST reaches Windows as a 64-bit -1. Untyped, ctypes passes -1 as a 32-bit
+    # int, SetWindowPos fails with ERROR_INVALID_WINDOW_HANDLE and the overlay is never re-raised:
+    # a game that makes itself topmost when it is activated (larp-more-better borderless with
+    # no_tearing) then stays above the subtitles until it loses focus.
+    _SetWindowPos = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
+                                       ctypes.c_int, ctypes.c_int, wintypes.UINT,
+                                       use_last_error=True)(('SetWindowPos', user32))
+
+    def raise_topmost(hwnd: int) -> bool:
+        """Put hwnd on top of the topmost windows (above a game that made itself topmost), without
+        activating it."""
+        return bool(_SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE))
+else:  # pragma: no cover
+    def raise_topmost(hwnd: int) -> bool:
+        return False
 
 
 class HudWindow(QQuickView):
@@ -96,8 +113,7 @@ class HudWindow(QQuickView):
 
     def keep_on_top(self):
         if user32 is not None and self.isVisible():
-            user32.SetWindowPos(int(self.winId()), HWND_TOPMOST, 0, 0, 0, 0,
-                                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
+            raise_topmost(int(self.winId()))
 
 
 # -- target window tracking (Win32) --------------------------------------------------
