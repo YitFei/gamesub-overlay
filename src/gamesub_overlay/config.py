@@ -47,6 +47,7 @@ class Settings:
     fit_16x9: bool = True        # keep the HUD inside the centred 16:9 game picture
     # HUD appearance (same meanings and value ranges as Veyra's GameSub preferences)
     display_mode: int = 0        # 0 Chinese first, 1 original only, 2 bilingual
+    lyrics_display_mode: int = -1    # song lyrics: -1 same as display_mode, else 0/1/2 as above
     size: int = 1                # -1 extra small, 0 small, 1 medium, 2 large, 3 extra large
     caption_color: str = ''      # '' white, black/pink/blue/yellow or #RRGGBB
     position: str = 'belowOfficial'  # belowOfficial | top | aboveOfficial
@@ -73,6 +74,11 @@ class Settings:
         value = cls(**{k: v for k, v in raw.items() if k in known})
         value.libraries = {**cls().libraries, **{k: bool(v) for k, v in dict(value.libraries).items() if k in LIBRARIES}}
         return value
+
+    @property
+    def effective_lyrics_display_mode(self) -> int:
+        """The text mode the song lyrics use: their own choice, or the dialogue mode."""
+        return self.lyrics_display_mode if self.lyrics_display_mode in (0, 1, 2) else self.display_mode
 
     def save(self, path: Path | None = None) -> None:
         path = path or settings_dir() / 'settings.json'

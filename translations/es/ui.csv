@@ -68,7 +68,11 @@ Recording saved: {path},Grabación guardada: {path}
 There is no GameSub database in that folder. Extract all four database ZIP files into one folder and choose that folder.,No hay ninguna base de datos de GameSub en esa carpeta. Extrae los cuatro ZIP de la base de datos en una misma carpeta y elige esa carpeta.
 The layout file is not valid; the built-in layout is used.,El archivo de diseño no es válido; se usa el diseño integrado.
 Same as interface ({language}),Igual que la interfaz ({language})
+Translation first,Traducción primero
+Bilingual,Bilingüe
+Original only,Solo original
 Text,Texto
+Lyrics text,Texto de las letras
 Size,Tamaño
 White (default),Blanco (predeterminado)
 Black,Negro
@@ -98,9 +102,6 @@ Sound: no audio device,Sonido: sin dispositivo de audio
 Completion (default),Completar (predeterminado)
 Precision (fewer false matches),Precisión (menos falsos positivos)
 (original lines),(texto original)
-Translation first,Traducción primero
-Bilingual,Bilingüe
-Original only,Solo original
 Extra small,Muy pequeño
 Small,Pequeño
 Medium,Mediano
@@ -127,6 +128,7 @@ Subtitles: recognised,Subtítulos: reconocidos
 Subtitles: none recognised yet,Subtítulos: aún ninguno
 Follow Windows ({language}),Igual que Windows ({language})
 "(not installed, shows English)","(no instalado, se muestra en inglés)"
+Same as dialogue,Igual que los diálogos
 Whole monitor,Todo el monitor
 Follow window: {name},Seguir ventana: {name}
 Sound: {name},Sonido: {name}

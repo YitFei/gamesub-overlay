@@ -68,7 +68,11 @@ Recording saved: {path},录音已保存：{path}
 There is no GameSub database in that folder. Extract all four database ZIP files into one folder and choose that folder.,这个文件夹里没有 GameSub 数据库。请把四个数据库 ZIP 全部解压到同一个文件夹，再选择那个文件夹。
 The layout file is not valid; the built-in layout is used.,布局文件无效，已使用内置布局。
 Same as interface ({language}),跟随界面（{language}）
+Translation first,译文优先
+Bilingual,双语
+Original only,仅原文
 Text,文字
+Lyrics text,歌词文字
 Size,字号
 White (default),白色（默认）
 Black,黑色
@@ -98,9 +102,6 @@ Sound: no audio device,声音：没有音频设备
 Completion (default),补全（默认）
 Precision (fewer false matches),精准（更少误报）
 (original lines),（英文原文）
-Translation first,译文优先
-Bilingual,双语
-Original only,仅原文
 Extra small,特小
 Small,小
 Medium,中
@@ -127,6 +128,7 @@ Subtitles: recognised,字幕：已识别到
 Subtitles: none recognised yet,字幕：还没有识别到
 Follow Windows ({language}),跟随系统（{language}）
 "(not installed, shows English)",（未安装，显示英文）
+Same as dialogue,与对白相同
 Whole monitor,整个显示器
 Follow window: {name},跟随窗口：{name}
 Sound: {name},声音：{name}
