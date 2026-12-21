@@ -8,6 +8,7 @@ PATCH_VERSION) and differs from upstream only in display code:
     width reservations measured on Chinese sample text use the translated text
   * GameSubCaption.qml: the 电台：/播客：/路人： prefixes go through gsTr.t
   * Hud.qml / VideoOverlayLayer.qml: song lyrics read their own text mode (lyricsDisplayMode)
+  * VideoOverlayLayer.qml / GameSubCaption.qml: Dialogue position "Right, under the lyrics"
   * font paths point back to upstream/hud/fonts, so the 33 MB of fonts are not copied
 
 Logic that compares Chinese values (unit === "路障" ...) is left alone. If upstream changes so
@@ -25,7 +26,7 @@ from PySide6.QtCore import QUrl
 
 from . import paths
 
-PATCH_VERSION = 6
+PATCH_VERSION = 7
 CJK = re.compile(r'[㐀-鿿]')
 # `text:` bindings that show subtitles, not card labels (matched on their expression).
 SUBTITLE_BINDINGS = ('ticker.', 'plate.singleLine(', 'plate.presented')
@@ -181,12 +182,25 @@ def patch_police(source: str) -> tuple[str, list[str]]:
     return source, problems
 
 
+# Dialogue position "Right, under the lyrics": caption size relative to the bottom band.
+COLUMN_SCALE = .85
 # Caption style (hud_style.CaptionStyle, context property gsStyle): text colours and size table.
 CAPTION_STYLE = (
     ('color: "#FAFAFA"', 'color: gsStyle.primaryColor', 1),
     ('color: "#E5E5E5"', 'color: gsStyle.secondaryColor', 1),
     ('styleColor: "#141418"', 'styleColor: gsStyle.outlineColor', 2),
-    ('[24,27,32][Math.max(0,Math.min(2,sizePreset))]', 'gsStyle.basePx', 1),
+    # A caption in the side column (columnRect, below) is a little smaller than at the bottom.
+    ('[24,27,32][Math.max(0,Math.min(2,sizePreset))]', f'gsStyle.basePx*(inColumn ? {COLUMN_SCALE} : 1)', 1),
+    # The side column: its band is given by the layer, its text sits at the top and is right-aligned
+    # (like the lyrics above it).
+    ('    property rect topObstacle: Qt.rect(0, 0, 0, 0)\n',
+     '    property rect topObstacle: Qt.rect(0, 0, 0, 0)\n'
+     '    property rect columnRect: Qt.rect(0, 0, 0, 0)\n'
+     '    readonly property bool inColumn: !placement && columnRect.width > 0\n', 1),
+    ('if (layoutData != null) return layoutData.captionRect',
+     'if (inColumn) return columnRect\n        if (layoutData != null) return layoutData.captionRect', 1),
+    ('root.position === "top" ? 2 :', 'root.position === "top" || root.inColumn ? 2 :', 1),
+    ('horizontalAlignment: Text.AlignHCenter', 'horizontalAlignment: root.inColumn ? Text.AlignRight : Text.AlignHCenter', 2),
     # The bottom band starts at a fixed 87.2% of the picture, which squeezes bilingual or larger
     # text. Let it grow upwards to fit the chosen size (the text stays anchored to the bottom).
     ('r.y+r.height*.872',
@@ -195,12 +209,17 @@ CAPTION_STYLE = (
 )
 
 
-def patch_caption(source: str) -> tuple[str, list[str]]:
+def _replace(source: str, rules, name: str) -> tuple[str, list[str]]:
     problems = []
-    for old, new, count in CAPTION_STYLE:
+    for old, new, count in rules:
         if source.count(old) != count:
-            problems.append(f'caption style {old!r} found {source.count(old)} times, expected {count}')
+            problems.append(f'{name} {old.strip()[:60]!r} found {source.count(old)} times, expected {count}')
         source = source.replace(old, new)
+    return source, problems
+
+
+def patch_caption(source: str) -> tuple[str, list[str]]:
+    source, problems = _replace(source, CAPTION_STYLE, 'caption style')
     for label in ('"电台："', '"播客："', '"路人："'):
         if source.count(label) != 1:
             problems.append(f'caption prefix {label} not found once')
@@ -225,8 +244,39 @@ def patch_hud(source: str) -> tuple[str, list[str]]:
     return _apply(source, HUD_LYRICS_MODE, 'Hud lyrics mode')
 
 
+# Dialogue position "Right, under the lyrics" (settings position = RIGHT_COLUMN): radio talk and NPC
+# lines go to a column on the right, stacked below the lyrics panel and the song title when they are on
+# the right too, else starting where the lyrics would start. The bottom stays free for the game's own
+# subtitles. Same 1920x1080 design canvas and side bottom limit (74.8%) as the lyrics.
+RIGHT_COLUMN = 'rightUnderLyrics'
+# The column's band, in screen pixels (same formulas as the lyrics' 1920x1080 design canvas).
+DIALOGUE_COLUMN = """    readonly property rect dialogueColumn: {
+        const r = videoRect, s = Math.max(0, Math.min(r.width/1920, r.height/1080))
+        if (gameSubPosition !== "%s" || s <= 0) return Qt.rect(0, 0, 0, 0)
+        const left = r.x + (r.width-1920*s)/2, top = r.y + (r.height-1080*s)/2
+        const w = 460*s, x = left + 1920*.985*s - w
+        let y = top + 1080*.34*s
+        if (music.hasContent && music.position === "right") {
+            const l = music.hasLyrics ? music.lyricsBounds : Qt.rect(0, 0, 0, 0), m = music.metadataBounds
+            const below = Math.max(l.height > 0 ? l.y+l.height : 0, m.height > 0 ? m.y+m.height : 0)
+            if (below > 0) y = below + 16*s
+        }
+        const bottom = Math.min(top + 1080*.748*s, height - bottomInset)
+        return Qt.rect(x, y, w, Math.max(0, bottom-y))
+    }
+""" % RIGHT_COLUMN
+LAYER_COLUMN = (
+    ('\n    GameSubCaption {\n', '\n' + DIALOGUE_COLUMN + '    GameSubCaption {\n', 1),
+    ('        topObstacle: police.statusBounds\n    }\n    RadioLyricsOverlay {',
+     '        topObstacle: police.statusBounds\n        columnRect: root.dialogueColumn\n    }\n'
+     '    RadioLyricsOverlay {', 1),
+)
+
+
 def patch_layer(source: str) -> tuple[str, list[str]]:
-    return _apply(source, LAYER_LYRICS_MODE, 'layer lyrics mode')
+    source, problems = _apply(source, LAYER_LYRICS_MODE, 'layer lyrics mode')
+    source, more = _replace(source, LAYER_COLUMN, 'layer dialogue column')
+    return source, problems + more
 
 
 PATCHES = {'PoliceChannelOverlay.qml': patch_police, 'GameSubCaption.qml': patch_caption,

@@ -50,7 +50,9 @@ class Settings:
     lyrics_display_mode: int = -1    # song lyrics: -1 same as display_mode, else 0/1/2 as above
     size: int = 1                # -1 extra small, 0 small, 1 medium, 2 large, 3 extra large
     caption_color: str = ''      # '' white, black/pink/blue/yellow or #RRGGBB
-    position: str = 'belowOfficial'  # belowOfficial | top | aboveOfficial
+    # Dialogue position (radio/podcast talk and NPC lines): belowOfficial | aboveOfficial | top |
+    # rightUnderLyrics (a column on the right, below the lyrics). Unknown values show at the bottom.
+    position: str = 'belowOfficial'
     music_position: str = 'right'    # right | left | top | bottom
     music_size: int = 1
     police_display_mode: int = 1     # 0 hides the police status card
