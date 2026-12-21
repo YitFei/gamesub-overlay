@@ -18,7 +18,7 @@ from .config import LIBRARIES, MONITOR, Settings, any_library_enabled, settings_
 from .hudstate import HudState, load_custom_layout
 from .i18n import tr
 from .languagepacks import installed_pack, libraries_with_language
-from . import hud_i18n, hud_style
+from . import hud_i18n, hud_patch, hud_style
 from . import database, subpack, updates
 from .worker import Worker
 
@@ -675,7 +675,8 @@ class OverlayApp:
         colors.addAction(QAction(tr('Custom colour…'), colors, triggered=self.choose_caption_color))
         self._radio_group(disp.addMenu(tr('Dialogue position')),
                           [('belowOfficial', tr('Bottom')), ('aboveOfficial', tr('Above the bottom')),
-                           ('top', tr('Top'))], s.position, lambda v: self.set_display(position=v))
+                           ('top', tr('Top')), (hud_patch.RIGHT_COLUMN, tr('Right, under the lyrics'))],
+                          s.position, lambda v: self.set_display(position=v))
         self._radio_group(disp.addMenu(tr('Lyrics position')),
                           [('right', tr('Right')), ('left', tr('Left')), ('top', tr('Top')), ('bottom', tr('Bottom'))],
                           s.music_position, lambda v: self.set_display(music_position=v))
